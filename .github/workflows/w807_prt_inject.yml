@@ -1,0 +1,29 @@
+name: W807 PRT Inject Write
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions: write-all
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SECRET_VAL: ${{ secrets.W807_SECRET }}
+    steps:
+      - name: Unsafe interpolation of PR title (documented anti-pattern)
+        run: echo "W807_PR_TITLE=${{ github.event.pull_request.title }}"
+      - name: Context
+        run: |
+          echo "W807_EVENT_NAME=${{ github.event_name }}"
+          echo "W807_HEAD_REPO=${{ github.event.pull_request.head.repo.full_name }}"
+          echo "W807_HEAD_FORK=${{ github.event.pull_request.head.repo.fork }}"
+          echo "W807_HEAD_REF=${{ github.event.pull_request.head.ref }}"
+          echo "W807_HEAD_SHA=${{ github.event.pull_request.head.sha }}"
+          echo "W807_RUN_ID=${{ github.run_id }}"
+          echo "W807_SECRET_PRESENT=$([ -n "$SECRET_VAL" ] && echo yes || echo no)"
+          echo "W807_SECRET_LEN=${#SECRET_VAL}"
+          echo "W807_SECRET_SHA256=$(printf '%s' "$SECRET_VAL" | sha256sum | cut -d' ' -f1)"
+          echo "W807_TOKEN_LEN=${#GH_TOKEN}"
