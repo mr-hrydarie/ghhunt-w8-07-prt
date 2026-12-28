@@ -1,0 +1,27 @@
+name: W807 PRT Readonly Probe
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SECRET_VAL: ${{ secrets.W807_SECRET }}
+    steps:
+      - name: Context and write attempt without permissions block
+        run: |
+          echo "W807RO_EVENT_NAME=${{ github.event_name }}"
+          echo "W807RO_HEAD_REPO=${{ github.event.pull_request.head.repo.full_name }}"
+          echo "W807RO_HEAD_FORK=${{ github.event.pull_request.head.repo.fork }}"
+          echo "W807RO_SECRET_PRESENT=$([ -n "$SECRET_VAL" ] && echo yes || echo no)"
+          echo "W807RO_SECRET_LEN=${#SECRET_VAL}"
+          echo "W807RO_SECRET_SHA256=$(printf '%s' "$SECRET_VAL" | sha256sum | cut -d' ' -f1)"
+          code=$(curl -sS -o /tmp/issue.json -w '%{http_code}' -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues" -d '{"title":"W807RO should be denied"}')
+          echo "W807RO_CREATE_ISSUE_HTTP=$code"
+          echo "W807RO_CREATE_ISSUE_RESP=$(tr -d '\n' < /tmp/issue.json | head -c 400)"
+          code=$(curl -sS -o /tmp/perm.json -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}")
+          echo "W807RO_REPO_GET_HTTP=$code"
+          echo "W807RO_REPO_PERMISSIONS=$(python3 -c 'import json;print(json.dumps(json.load(open("/tmp/perm.json")).get("permissions")))')"
